@@ -17,6 +17,8 @@ final class ScaleViewModel: ObservableObject {
     private let manager = OMSManager.shared
     private var task: Task<Void, Never>?
     private var rawWeight: Float = 0.0
+    private var pressureHistory: [Float] = []
+    private let historySize = 10
     
     func startListening() {
         if manager.startListening() {
@@ -43,7 +45,10 @@ final class ScaleViewModel: ObservableObject {
     
     func zeroScale() {
         if hasTouch {
-            zeroOffset = rawWeight
+            // Use moving average to avoid click-force spike inflating the offset
+            let avgWeight = pressureHistory.isEmpty ? rawWeight :
+                pressureHistory.reduce(0, +) / Float(pressureHistory.count)
+            zeroOffset = avgWeight
         }
     }
     
@@ -51,11 +56,22 @@ final class ScaleViewModel: ObservableObject {
         if touchData.isEmpty {
             hasTouch = false
             currentWeight = 0.0
-            zeroOffset = 0.0  // Reset zero when finger is lifted
+            pressureHistory.removeAll()
         } else {
             hasTouch = true
-            rawWeight = touchData.first?.pressure ?? 0.0
-            currentWeight = max(0, rawWeight - zeroOffset)
+            let totalPressure = touchData.map(\.pressure).reduce(0, +)
+            
+            // Maintain moving average
+            pressureHistory.append(totalPressure)
+            if pressureHistory.count > historySize {
+                pressureHistory.removeFirst()
+            }
+            
+            rawWeight = totalPressure
+            let avgWeight = pressureHistory.reduce(0, +) / Float(pressureHistory.count)
+            
+            // Displayed weight uses the moving average for stability, matching Guided mode
+            currentWeight = max(0, avgWeight - zeroOffset)
         }
     }
     

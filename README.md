@@ -5,6 +5,9 @@
 [TrackWeight](
 https://x.com/KrishRShah/status/1947186835811193330) is a macOS application that transforms your MacBook's trackpad into an accurate weighing scale by leveraging the Force Touch pressure sensors built into modern MacBook trackpads.
 
+> [!NOTE]
+> This project is forked from [KrishKrosh/TrackWeight](https://github.com/KrishKrosh/TrackWeight). The weighing logic has been optimized using AI (including baseline subtraction, multi-touch pressure aggregation, and smoothing). Verified and tested on **MacBook Pro 16-inch (M1 Pro)**.
+
 https://github.com/user-attachments/assets/7eaf9e0b-3dec-4829-b868-f54a8fd53a84
 
 To use it yourself:

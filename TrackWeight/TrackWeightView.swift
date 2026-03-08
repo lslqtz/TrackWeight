@@ -32,7 +32,7 @@ struct TrackWeightView: View {
                 
             case .weighing:
                 WeighingView(
-                    currentPressure: viewModel.currentPressure,
+                    currentPressure: viewModel.itemWeight,
                     isStabilizing: viewModel.isStabilizing,
                     stabilityProgress: viewModel.stabilityProgress
                 )

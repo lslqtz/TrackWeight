@@ -12,6 +12,11 @@ final class WeighingViewModel: ObservableObject {
     @Published var state: WeighingState = .welcome
     @Published var currentPressure: Float = 0.0
     @Published var maxPressure: Float = 0.0
+    
+    /// The actual item weight = total pressure - finger baseline
+    var itemWeight: Float {
+        max(0, currentPressure - baselinePressure)
+    }
     @Published var isListening = false
     @Published var fingerTimer: Float = 0.0 // 0.0 to 1.0 for animation
     
@@ -151,7 +156,7 @@ final class WeighingViewModel: ObservableObject {
     }
     
     private func completeWeighing() {
-        state = .result(weight: currentPressure)
+        state = .result(weight: itemWeight)
         stopListening()
     }
     
@@ -179,8 +184,9 @@ final class WeighingViewModel: ObservableObject {
         }
         
         
-        let mainTouch = touchData.first!
-        currentPressure = mainTouch.pressure
+        // Sum all touch points' pressure for total trackpad force
+        let totalPressure = touchData.map(\.pressure).reduce(0, +)
+        currentPressure = totalPressure
         
         // Add current pressure to history
         pressureHistory.append(currentPressure)
@@ -188,16 +194,15 @@ final class WeighingViewModel: ObservableObject {
             pressureHistory.removeFirst()
         }
         
-        // log the average pressure (moving avg)
+        // Use moving average for stability
         let avgPressure = pressureHistory.reduce(0, +) / Float(pressureHistory.count)
-        print("average pressure: \(avgPressure)")
+        print("average pressure: \(avgPressure), item weight: \(max(0, avgPressure - baselinePressure))")
         currentPressure = avgPressure
         
         
         switch state {
         case .waitingForFinger:
             if !hasDetectedFinger {
-                currentPressure = mainTouch.pressure
                 if fingerTimer == 0.0 {
                     startFingerTimer()
                 }
@@ -224,18 +229,19 @@ final class WeighingViewModel: ObservableObject {
             }
             
         case .weighing:
-            // Check if weight is stable (hasn't changed by more than 2g)
-            let weightDifference = stabilityStartTime != nil ? abs(currentPressure - stableWeight) : 0
+            // Use item weight (pressure minus baseline) for stability checks
+            let weight = itemWeight
+            let weightDifference = stabilityStartTime != nil ? abs(weight - stableWeight) : 0
             
             if stabilityStartTime == nil {
                 // First reading in weighing state - start tracking stability
                 stabilityStartTime = Date()
-                stableWeight = currentPressure
+                stableWeight = weight
             } else if weightDifference > stabilityThreshold {
                 // Weight became unstable, reset stability tracking
                 resetStabilityTimer()
                 stabilityStartTime = Date()
-                stableWeight = currentPressure
+                stableWeight = weight
             } else {
                 // Weight is stable, check if we should start the stabilization process
                 let timeSinceStable = Date().timeIntervalSince(stabilityStartTime!)
